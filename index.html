@@ -20,17 +20,42 @@
 </style>
 </head>
 <body>
-  <!-- 아래 src의 https://script.google.com/macros/s/AKfycbwGm0gaj6RhUDoLVu1R9u8D0zdKLRJLv4cvpQVkdKC6SO4fOOifucdBo30k67p5YrW9/exec 부분을 실제 배포 URL(.../exec)로 바꿔주세요 -->
-  <!-- allow="clipboard-write"를 넣어야 iframe 안에서 "복사하기" 기능이 정상 작동함(안 넣으면 크롬이 복사를 막아서 "복사에 실패했습니다"가 뜸) -->
-    <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbwGm0gaj6RhUDoLVu1R9u8D0zdKLRJLv4cvpQVkdKC6SO4fOOifucdBo30k67p5YrW9/exec" allow="clipboard-write"></iframe>
-  
   <script>
-    // 이 페이지 주소에 붙은 쿼리스트링(예: ?view=status)을 그대로 iframe 안쪽에도 전달
-    var params = window.location.search;
-    if (params) {
-      var frame = document.getElementById('appFrame');
-      frame.src = frame.src + (frame.src.indexOf('?') === -1 ? params : '&' + params.slice(1));
+    // 배포 URL이 바뀌면 이 한 줄만 수정
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbwGm0gaj6RhUDoLVu1R9u8D0zdKLRJLv4cvpQVkdKC6SO4fOOifucdBo30k67p5YrW9/exec';
+    // 이 시간 이상 화면을 벗어났다가 돌아오면 앱 화면을 새로 불러옴
+    var STALE_MS = 30 * 60 * 1000;
+
+    var hiddenAt = 0;
+
+    // iframe을 HTML에 박아두지 않고 매번 새로 만듦 - 브라우저가 예전 프레임 상태를 되살리지 않고 항상 배포 주소부터 열게 함
+    function loadApp() {
+      var old = document.getElementById('appFrame');
+      if (old) old.parentNode.removeChild(old);
+      var frame = document.createElement('iframe');
+      frame.id = 'appFrame';
+      frame.setAttribute('allow', 'clipboard-write'); // 복사하기 기능용
+      // 이 페이지 주소에 붙은 쿼리스트링(예: ?view=status)을 그대로 전달
+      frame.src = APP_URL + window.location.search;
+      document.body.appendChild(frame);
     }
+
+    function reloadIfStale() {
+      if (hiddenAt && Date.now() - hiddenAt >= STALE_MS) loadApp();
+      hiddenAt = 0;
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else reloadIfStale();
+    });
+
+    // 뒤로가기 캐시에서 통째로 되살아난 경우
+    window.addEventListener('pageshow', function(e) {
+      if (e.persisted) loadApp();
+    });
+
+    loadApp();
   </script>
 </body>
 </html>
